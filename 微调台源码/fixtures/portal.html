@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8">
+<title>测试门户</title>
+<style>
+  body { margin: 150px auto; width: 640px; }
+  button { min-width: 140px; height: 56px; }
+</style>
+<body>
+<section id="login">
+  <input id="login-pwd" type="password">
+  <span id="cap-img">1234</span>
+  <input id="login-cap">
+  <div><button class="login-btn" onclick="loginDemo()">登录</button></div>
+</section>
+<section id="innovation-portal" hidden></section>
+<section id="page-filling" hidden><button onclick="fillReject()">退回</button></section>
+<section id="page-work1" hidden>工作台</section>
+<div id="modal-mask" role="dialog" hidden></div>
+<script>
+const byId = id => document.getElementById(id);
+function display(id) {
+  for (const section of document.querySelectorAll('section')) section.hidden = section.id !== id;
+}
+window.IP = {
+  show(page) {
+    display('innovation-portal');
+    byId('innovation-portal').innerHTML = page === 'home'
+      ? '<button onclick="IP.workspace()">工作台</button><button onclick="IP.filling()">填报</button>'
+      : '服务';
+  },
+  workspace() { display('page-work1'); },
+  filling() { display('page-filling'); },
+  logout() { display('login'); }
+};
+function pickEnd(role) { IP.role = role; }
+function loginDemo() {
+  if (IP.role && byId('login-pwd').value && byId('login-cap').value === byId('cap-img').textContent) IP.show('home');
+}
+function fillReject() {
+  const modal = byId('modal-mask');
+  modal.hidden = false;
+  modal.innerHTML = '<h2>确认退回</h2><div id="modal-foot"><button onclick="closeModal()">取消</button><button onclick="fillRejectOk(true)">确认</button></div>';
+}
+function fillRejectOk() { closeModal(); }
+function closeModal() {
+  byId('modal-mask').hidden = true;
+  byId('modal-mask').replaceChildren();
+}
+</script>
+</body>
+</html>

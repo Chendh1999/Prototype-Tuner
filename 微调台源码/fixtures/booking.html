@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>预约测试</title>
+<body>
+<button id="submit">立即预约</button>
+<script>
+let booked = false;
+document.querySelector('#submit').onclick = function () {
+  booked = !booked;
+  this.textContent = booked ? '取消预约' : '立即预约';
+};
+</script>
+</body>
+</html>

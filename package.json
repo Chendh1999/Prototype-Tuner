@@ -1,0 +1,12 @@
+{
+  "name": "prototype-tuner",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node 微调台源码/build.cjs",
+    "test": "node 微调台源码/build.cjs --check && node 微调台源码/test.cjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
+  }
+}

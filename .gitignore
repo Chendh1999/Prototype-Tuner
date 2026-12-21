@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.*
+.DS_Store
+Thumbs.db
+*.zip
+*.log
+/local/
+*_可编辑*.html
+*_演示*.html
