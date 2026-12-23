@@ -24,6 +24,36 @@ const verify=async(s,v)=>{await p.waitForTimeout(190);let actual=await p.locator
 const login=async()=>{await p.evaluate(()=>{pickEnd('admin');document.querySelector('#login-pwd').value='demo';document.querySelector('#login-cap').value=document.querySelector('#cap-img').textContent.trim()});await p.locator('.login-btn').click();await p.waitForTimeout(220);await p.locator('#innovation-portal [onclick="IP.filling()"]').first().click();await p.waitForTimeout(230)};
 const btn='.login-btn',portal='#innovation-portal [onclick="IP.workspace()"]',rejection='#page-filling [onclick^="fillReject("]',confirm='#modal-foot [onclick^="fillRejectOk("]';
 await open('原型微调台.html');
+const dialogs=await dl(()=>p.locator('input').setInputFiles('微调台源码/fixtures/dialogs.html'),'dialogs');
+await open(dialogs);
+const editTitle=async(selector,title)=>{
+  await edit(selector);
+  await ui('#texts textarea').first().fill(title);
+  await verify(selector,title);
+  await done();
+};
+await p.click('#custom');
+await editTitle('.mask h2','新分类列表');
+await p.click('.mask button');
+await p.click('#native');
+await editTitle('#categories h2','主题分类设置');
+await p.click('#more');
+await editTitle('#details h2','分类信息');
+await p.click('#details button');
+await editTitle('#categories h2','分类管理');
+await p.click('#close');
+await click('#start');
+const dialogsSaved=await dl(()=>click('#save'),'dialogs-saved');
+await open(dialogsSaved);
+await p.click('#native');
+await verify('#categories h2','分类管理');
+await p.click('#close');
+await p.click('#custom');
+await verify('.mask h2','新分类列表');
+await p.click('.mask button');
+console.log('overlay, native dialogs, nested removal and reopen OK');
+
+await open('原型微调台.html');
 const portalFile=await dl(()=>p.locator('input').setInputFiles('微调台源码/fixtures/portal.html'),'portal');
 await open(portalFile);
 await edit(btn);await ui('#texts textarea').first().fill('进入平台');await verify(btn,'进入平台');

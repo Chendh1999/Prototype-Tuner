@@ -3,7 +3,7 @@
 main{width:min(620px,94vw);background:white;box-shadow:0 18px 62px #134b4720;padding:clamp(22px,6vw,48px);border-radius:24px}h1{font-size:32px;margin:4px 0}p{color:#526966;margin:5px 0 20px}strong{font-size:13px;color:#0b7567;letter-spacing:1px}
 label{text-align:center;display:block;padding:28px 8px;border:1.5px dashed #62a79e;border-radius:14px;background:#f4faf9;cursor:pointer}
 span{background:#086960;color:white;padding:10px 24px;border-radius:9px;display:inline-block}small{display:block;font-size:13px;color:#607b76;margin-top:10px}ol{padding-left:22px;margin:22px 0}#out{color:#07594d}a{color:inherit}
-</style><main><strong>本地工具　/　HTML　2.0</strong><h1>原型微调台</h1><p>给单文件原型加上可视化编辑工具，支持改字、移动、删除、新增和复制控件。生成副本时，文件只在本机处理。</p>
+</style><main><strong>本地工具　/　HTML　2.0.1</strong><h1>原型微调台</h1><p>给单文件原型加上可视化编辑工具，支持改字、移动、删除、新增和复制控件。生成副本时，文件只在本机处理。</p>
 <label><span>选择 HTML 原型</span><input type="file" accept=".htm,.html" hidden><small>也可以把文件拖到这里</small></label><div id="out" role="status"></div>
 <ol><li>打开下载的「可编辑」副本，正常操作到目标页面。</li><li>点「微调原型」，先点选参照元素，再新增、复制或删除，再点「返回演示」。</li><li>保存副本供下次修改，或导出不带工具栏的演示版。</li></ol><small>适用于可信任的 UTF-8 单文件 HTML。原型自身的脚本照常执行，外部资源仍需可用。多文件工程、跨域内嵌页面及画布内图形不保证支持。</small></main>
 <script>
@@ -167,7 +167,29 @@ function overlay(initial){
 }
 function studio(api,data,source){
  const host=document.createElement('div');host.id='tune-studio-panel';host.style.cssText='all:initial!important;position:fixed!important;inset:0!important;z-index:2147483647!important;pointer-events:none!important;display:block!important;';
- document.body.append(host);
+ // A modal dialog makes everything outside it inert, even a top-layer popover.
+ // Track opening order because the last dialog in the DOM need not be on top.
+ const modalSelector=CSS.supports('selector(:modal)')?'dialog:modal':'dialog[open]';
+ let dialogs=[...document.querySelectorAll(modalSelector)];
+ const topLayer=typeof host.showPopover==='function';
+ if(topLayer)host.setAttribute('popover','manual');
+ function placeStudio(records){
+   for(const {type,target} of records){
+     if(type!=='attributes'||target.localName!=='dialog')continue;
+     dialogs=dialogs.filter(d=>d!==target);
+     if(target.matches(modalSelector))dialogs.push(target);
+   }
+   dialogs=dialogs.filter(d=>d.isConnected&&d.matches(modalSelector));
+   const parent=dialogs[dialogs.length-1]||document.body;
+   if(!parent)return;
+   if(host.parentNode!==parent||(!topLayer&&parent.lastElementChild!==host))parent.append(host);
+   // A manual popover clears stacking contexts and clipping without blocking the prototype.
+   if(topLayer&&!host.matches(':popover-open'))host.showPopover();
+ }
+ placeStudio([]);
+ new MutationObserver(placeStudio).observe(document.documentElement,{
+   childList:true,subtree:true,attributes:true,attributeFilter:['open']
+ });
  const root=host.attachShadow({mode:'open'});
  root.innerHTML="<style>\n:host{color-scheme:light}*{box-sizing:border-box;font:14px/1.5 system-ui,\"Microsoft YaHei\",sans-serif} [hidden]{display:none!important}\n#panel,#bar{pointer-events:auto;position:fixed;right:18px;background:white;color:#1b3343;border:1px solid #d5e0e7;box-shadow:0 10px 38px #05334a26,0 2px 6px #173a4b11;border-radius:16px;letter-spacing:0;text-align:left;user-select:none;line-height:1.55}\n#panel{width:min(298px,94vw);top:18px;padding:17px;max-height:calc(100vh - 36px);overflow:auto;overscroll-behavior:contain}\n#bar{bottom:18px;display:flex;align-items:center;padding:4px;gap:2px;border-radius:12px}\n#panel.left,#bar.left{left:18px;right:auto}\n#box,#mark{position:fixed;pointer-events:none;border-radius:3px;outline:2px solid #008b82;outline-offset:2px;background:#1ab3940a}#mark{outline:1px dashed #1490de;outline-offset:1px}\nbutton,input,textarea{appearance:auto;color:inherit;background:white;border-radius:8px;border:1px solid #cedae1;padding:7px 10px;min-width:0;margin:0}\nbutton{color:#254253;font-weight:550;cursor:pointer;white-space:nowrap}button:hover{background:#edf5f5}button:disabled{opacity:.42;cursor:default}\n.primary{background:#086960;color:white;border:1px solid #086960}.primary:hover{background:#005750}#start{padding:9px 14px}\n.link{border:none;background:none;padding:5px;color:#376275;font-size:13px}\n.row{display:flex;align-items:center;justify-content:space-between;gap:8px}h2{font-size:17px;margin:0;font-weight:700}\nsmall,#tag,#tip,#state{font-size:12px;color:#617684}#tag{display:block;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n#props,#welcome{margin:12px 0;padding:13px 0;border-top:1px solid #e6edef;border-bottom:1px solid #e6edef}\n#props label{flex:1;color:#516674;font-size:12px;display:block;margin:4px 0;min-width:0}\ninput,textarea{display:block;color:#162d38;margin-top:3px;width:100%;user-select:text}textarea{resize:vertical;min-height:40px}input[type=color]{height:37px;padding:3px}\ninput:focus,textarea:focus{outline:2px solid #00877e}#tip{margin:9px 0 0}#save,#demo{flex:1}#welcome{line-height:1.9}#remove{color:#aa342b;border-color:#ffc9c1;background:#fff6f5}#reset{color:#516674}\n#tools{margin-top:11px;padding-top:10px;border-top:1px solid #e6edef}#tools button{flex:1;padding:6px 5px}\n#tools select{border:1px solid #cad7df;border-radius:6px;padding:4px;color:#294559;background:white;font-size:12px}\n#tools .row{margin-bottom:7px;gap:6px}\n#trash{max-height:135px;overflow:auto;margin-top:8px}#trash summary{cursor:pointer;color:#16675d;font-size:13px}\n#trash button{white-space:normal;word-break:break-all;text-align:left;width:100%;margin-top:5px;font-size:12px}\n#bind{background:#edf6f6;margin-top:8px;border-radius:8px;padding:6px}#binding{overflow-wrap:anywhere;display:block}\n#props{padding-top:7px;margin-top:6px}#props textarea{max-height:120px}#texts{max-height:185px;overflow:auto}\n</style>\n<div id=\"mark\" hidden></div><div id=\"box\" hidden></div>\n<div id=\"bar\"><button id=\"dock\" class=\"link\" title=\"换到另一边\">⇄</button><button id=\"start\" class=\"primary\">微调原型<span id=\"num\"></span></button></div>\n<div id=\"panel\" hidden>\n<div class=\"row\"><h2>微调原型</h2><button class=\"link\" id=\"swap\">左右换边</button><button id=\"done\" class=\"primary\">返回演示</button></div>\n<div id=\"welcome\">点选一个参照元素，即可改字、拖动、删除或在它旁边新增控件。<br>需要打开弹窗？先返回演示，打开后再点「微调原型」。</div>\n<div id=\"props\" hidden><div class=\"row\"><span id=\"tag\"></span><button class=\"link\" id=\"up\">选父级</button></div>\n<div id=\"tools\">\n<div class=\"row\"><small>新增到</small><select id=\"where\" aria-label=\"新增位置\"><option value=\"after\">选中项之后</option><option value=\"before\">选中项之前</option><option value=\"inside\">容器内部末尾</option></select></div>\n<div class=\"row\"><button id=\"addText\">＋ 文字</button><button id=\"addButton\">＋ 按钮</button><button id=\"addInput\">＋ 输入框</button></div>\n<div class=\"row\"><button id=\"duplicate\" title=\"复制文字、按钮或输入框的外观\">复制控件</button><button id=\"remove\">删除元素</button></div></div>\n<div id=\"bind\" hidden><small id=\"binding\"></small><div class=\"row\"><button class=\"link\" id=\"link\">关联已有按钮</button><button class=\"link\" id=\"unlink\">解除关联</button></div></div>\n<div id=\"texts\"></div><div class=\"row\"><label>水平偏移 px<input type=\"number\" id=\"x\"></label><label>垂直偏移 px<input type=\"number\" id=\"y\"></label></div>\n<div class=\"row\"><label>字号 px<input type=\"number\" min=\"6\" max=\"160\" id=\"font\"></label><label>文字颜色<input type=\"color\" id=\"color\"></label><label>背景颜色<input type=\"color\" id=\"bg\"></label></div></div>\n<div class=\"row\"><button id=\"undo\">撤销</button><button id=\"redo\">重做</button><button class=\"link\" id=\"reset\">恢复选中项</button></div>\n<div class=\"row\" style=\"margin:12px 0 6px\"><small id=\"state\"></small><small>下载 HTML</small></div>\n<div class=\"row\"><button id=\"save\" class=\"primary\">保存副本</button><button id=\"demo\">导出演示版</button></div>\n<details id=\"trash\" hidden><summary></summary><div id=\"deleted\"></div></details><div id=\"tip\"></div></div>";
  const $=s=>root.querySelector(s),box=$('#box'),panel=$('#panel'),bar=$('#bar'),mark=$('#mark');
@@ -404,7 +426,9 @@ function studio(api,data,source){
    const a={arrowup:[0,-1],arrowdown:[0,1],arrowleft:[-1,0],arrowright:[1,0]}[k];
    if(chosen&&a){stop(e);let v=e.shiftKey?10:1,p=cur()||{};move((p.x||0)+a[0]*v,(p.y||0)+a[1]*v,'move')}
  },true);
- root.addEventListener('keydown',e=>e.stopPropagation());
+ // Do not let a dialog's click-to-dismiss handler treat studio actions as backdrop clicks.
+ for(const type of ['keydown','pointerdown','pointerup','mousedown','mouseup','click','dblclick'])
+   root.addEventListener(type,e=>e.stopPropagation());
  window.addEventListener('scroll',draw,true);window.addEventListener('resize',draw);
  window.addEventListener('beforeunload',e=>{if(JSON.stringify(api.data)!==saved){e.preventDefault();e.returnValue=''}});
  mode(false);

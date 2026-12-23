@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>弹窗测试</title>
+<style>
+  .mask { position: fixed; inset: 0; z-index: 2147483647; background: #19375355; display: grid; place-items: center }
+  section, dialog { background: white; padding: 32px }
+</style>
+<body>
+<button id="custom" onclick="showMask()">普通遮罩</button>
+<button id="native" onclick="document.querySelector('#categories').showModal()">原生弹窗</button>
+<dialog id="details">
+  <h2>分类详情</h2>
+  <button onclick="this.closest('dialog').remove()">移除</button>
+</dialog>
+<dialog id="categories" style="transform:translateY(12px);overflow:hidden">
+  <h2>主题分类管理</h2>
+  <button id="more" onclick="document.querySelector('#details').showModal()">详情</button>
+  <button id="close" onclick="this.closest('dialog').close()">关闭</button>
+</dialog>
+<script>
+function showMask(){
+  const mask=document.createElement('div');
+  mask.className='mask';
+  mask.innerHTML='<section role="dialog"><h2>分类列表</h2><button>关闭</button></section>';
+  mask.querySelector('button').onclick=()=>mask.remove();
+  document.body.append(mask);
+}
+</script>
+</body>
+</html>
