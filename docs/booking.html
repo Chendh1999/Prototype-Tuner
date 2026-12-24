@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>会议室预约 · 微调练习</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #f0f4fa; color: #1d3154; font: 16px/1.5 system-ui,sans-serif }
+  main { width: min(510px,92%); margin: 48px auto }
+  @media (min-width: 880px) { main { margin-left: calc(50% - 405px) } }
+  header { display: flex; gap: 10px; align-items: center; font-weight: 650; color: #405578 }
+  svg { background: #285bd8; border-radius: 9px; padding: 6px }
+  h1 { margin: 24px 0 18px; font-size: 30px }
+  article, dialog { background: white; border: 1px solid #dfe6ef; border-radius: 18px; padding: 28px; color: inherit; box-shadow: 0 10px 24px #1d315408 }
+  h2, p { margin: 0 }
+  h2 { font-size: 21px }
+  p { color: #657791; font-size: 14px; margin-top: 6px }
+  small { float: right; font-size: 13px; border-radius: 16px; padding: 4px 12px; color: #08765a; background: #e2f7ee }
+  label { display: block; margin: 22px 0; font-size: 14px; font-weight: 600 }
+  input, select, button { display: block; padding: 12px; width: 100%; border-radius: 8px; font: 15px/1.4 system-ui,sans-serif; color: inherit; background: white; border: 1px solid #ccd6e4; margin-top: 8px }
+  button { background: #285bd8; color: white; border: none; font-weight: 600; cursor: pointer; margin-top: 28px }
+  button:hover { background: #204ab0 }
+  dialog::backdrop { background: #122c4f55 }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 11h18M7 16h4"/>
+    </svg>
+    办公助手
+  </header>
+  <h1>会议室预约</h1>
+  <article>
+    <small>可预约</small>
+    <h2>云杉会议室</h2>
+    <p>办公楼 3 层 · 8 人 · 支持视频会议</p>
+    <label>会议主题<input value="产品原型评审"></label>
+    <label>预约时段
+      <select>
+        <option>今天　14:00 – 15:00</option>
+        <option>今天　15:00 – 16:00</option>
+      </select>
+    </label>
+    <button id="book" onclick="document.querySelector('dialog').showModal()">提交</button>
+  </article>
+</main>
+<dialog>
+  <h2>预约成功</h2>
+  <p>这是本地练习，不会实际预订会议室。</p>
+  <button onclick="this.closest('dialog').close()">知道了</button>
+</dialog>
+</body>
+</html>
