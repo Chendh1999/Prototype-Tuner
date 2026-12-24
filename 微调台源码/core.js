@@ -23,14 +23,20 @@ function overlay(initial){
    if(e.closest('#innovation-portal'))s+='|portal:'+location.hash.split('?')[0]+'|'+(window.IP?.role||'');
    return s;
  }
+ function originalText(n){
+   for(const r of cache.values())for(const t of r.parts)if(t.node===n&&n.data===t.to)return t.from;
+   return n.data;
+ }
+ // A label inside a list item can repeat across records. Keep the item's own
+ // text (without nested controls or editor changes) to distinguish such labels.
+ function itemText(e){
+   return norm([...e.parentElement.childNodes].filter(n=>n.nodeType===3).map(originalText).join(' '));
+ }
  function original(e){
   for(const r of cache.values())if(r.node===e&&r.parts.length)return r.label;
   if(!e.querySelector('[data-tune-added]')&&![...cache.values()].some(r=>r.parts.length&&e.contains(r.node)))return e.textContent;
   const walk=n=>{
-    if(n.nodeType===3){
-      for(const r of cache.values())for(const t of r.parts)if(t.node===n&&n.data===t.to)return t.from;
-      return n.data;
-    }
+    if(n.nodeType===3)return originalText(n);
     if(n.nodeType!==1||n.hasAttribute('data-tune-added')&&n!==e)return '';
     return [...n.childNodes].map(walk).join('')
   };
@@ -47,10 +53,15 @@ function overlay(initial){
      if(sel)break;
      path.push(a.localName+':nth-child('+([...a.parentElement.children].filter(x=>!x.hasAttribute('data-tune-added')).indexOf(a)+1)+')');a=a.parentElement;
    }
-   return {css:[sel||'body',...path.reverse()].join(' > '),scope:scope(e),tag:e.localName,act:e.getAttribute('onclick')||'',label:norm(original(e)).slice(0,150)};
+   const loc={css:[sel||'body',...path.reverse()].join(' > '),scope:scope(e),tag:e.localName,act:e.getAttribute('onclick')||'',label:norm(original(e)).slice(0,150)};
+   if(sel&&path.length>=2&&!e.childElementCount&&!loc.act&&loc.label){
+     const text=itemText(e);
+     if(text&&text.length<=150)loc.itemText=text;
+   }
+   return loc;
  }
-  const additions=new Map();
- function locate(l){
+ const additions=new Map();
+ function locate(l,allowShift=false){
    if(!l)return null;
    if(l.added)return additions.get(l.added)?.el||null;
    try{
@@ -59,14 +70,27 @@ function overlay(initial){
        steps.unshift([m[1],+m[2]-1]);sel=sel.slice(0,m.index);
      }
      const all=document.querySelectorAll(sel);if(all.length!==1)return null;
+     const matches=e=>e.localName===l.tag&&scope(e)===l.scope&&
+       (e.getAttribute('onclick')||'')===l.act&&(!l.itemText||l.itemText===itemText(e));
      let e=all[0];
      for(const [tag,index] of steps){
        e=[...e.children].filter(x=>!x.hasAttribute('data-tune-added'))[index];
-       if(!e||e.localName!==tag)return null;
+       if(!e||e.localName!==tag){e=null;break}
      }
-     if(e.localName!==l.tag||scope(e)!==l.scope||(e.getAttribute('onclick')||'')!==l.act)return null;
-     if(!e.id&&!l.act&&l.label!==norm(original(e)).slice(0,150)&&!l.css.includes('data-page-node-id')&&!l.css.includes('[onclick='))return null;
-     return e;
+     if(e&&matches(e)&&(e.id||l.act||l.css.includes('data-page-node-id')||
+        l.css.includes('[onclick=')||l.label===norm(original(e)).slice(0,150)))return e;
+
+     // A redraw can insert siblings before the target. Only recover text edits
+     // and deletions under the same anchor, never broaden an action binding.
+     if(!allowShift||!steps.length||sel==='body'||l.act||!l.label||l.label.length>=150)return null;
+     const path=steps.map(([tag])=>CSS.escape(tag)).join(' > ');
+     let found=null;
+     for(const node of all[0].querySelectorAll(':scope > '+path)){
+       if(node.closest('[data-tune-added]')||norm(original(node))!==l.label||!matches(node))continue;
+       if(found)return null;
+       found=node;
+     }
+     return found;
    }catch{return null}
  }
  function mount(){
@@ -112,14 +136,20 @@ function overlay(initial){
    mount();
    for(const [id,r] of cache){
      if(!r.node.isConnected){cache.delete(id);continue}
-     if(r.version!==JSON.stringify(patches[id])||(!r.loc.added&&(r.loc.scope!==scope(r.node)||(r.node.getAttribute('onclick')||'')!==r.loc.act))||r.parts.some(t=>!t.node.isConnected||t.node.data!==t.to)||r.styles.some(([k,,,v])=>r.node.style.getPropertyValue(k)!==v)||r.ph&&r.node.getAttribute('placeholder')!==r.ph.to){
+     const reused=r.loc.itemText&&(itemText(r.node)!==r.loc.itemText||
+       (r.deleted&&norm(original(r.node)).slice(0,150)!==r.loc.label));
+     if(reused||r.version!==JSON.stringify(patches[id])||
+        (!r.loc.added&&(r.loc.scope!==scope(r.node)||(r.node.getAttribute('onclick')||'')!==r.loc.act))||
+        r.parts.some(t=>!t.node.isConnected||t.node.data!==t.to)||
+        r.styles.some(([k,,,v])=>r.node.style.getPropertyValue(k)!==v)||
+        r.ph&&r.node.getAttribute('placeholder')!==r.ph.to){
        release(r);cache.delete(id)
      }
    }
    for(const [id,p] of Object.entries(patches)){
      if(cache.has(id))continue;
      const l=p.loc;
-     const e=locate(l);if(!e)continue;
+     const e=locate(l,p.deleted||!!p.text);if(!e)continue;
      const r={node:e,loc:l,version:JSON.stringify(p),parts:[],styles:[],label:original(e)};
      if(p.deleted){r.deleted=true;e.setAttribute("data-tune-gone","");cache.set(id,r);continue}
      const ts=textNodes(e);

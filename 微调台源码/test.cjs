@@ -23,6 +23,54 @@ async function dl(action,name){const evt=p.waitForEvent('download');await action
 const verify=async(s,v)=>{await p.waitForTimeout(190);let actual=await p.locator(s).first().innerText();assert.equal(actual.trim(),v)};
 const login=async()=>{await p.evaluate(()=>{pickEnd('admin');document.querySelector('#login-pwd').value='demo';document.querySelector('#login-cap').value=document.querySelector('#cap-img').textContent.trim()});await p.locator('.login-btn').click();await p.waitForTimeout(220);await p.locator('#innovation-portal [onclick="IP.filling()"]').first().click();await p.waitForTimeout(230)};
 const btn='.login-btn',portal='#innovation-portal [onclick="IP.workspace()"]',rejection='#page-filling [onclick^="fillReject("]',confirm='#modal-foot [onclick^="fillRejectOk("]';
+// The application rebuilds a list with new rows before existing ones. Keep
+// deletions scoped to the original item, even when another item has the same text.
+const listSource=path.join(tmp,'list.html');
+fs.writeFileSync(listSource,`<!doctype html><html><meta charset="utf-8"><body>
+  <dialog id="info"><h2>详情</h2><div id="items"></div></dialog>
+  <script>
+    function render(names){
+      document.querySelector('#items').innerHTML=names.map(([name,label])=>
+        '<span>'+name+'<small>'+label+'</small></span>').join('');
+    }
+    render([['甲','旧版'],['乙','新版']]);
+    document.querySelector('dialog').showModal();
+  </script></body></html>`);
+await open('原型微调台.html');
+const listFile=await dl(()=>p.locator('input').setInputFiles(listSource),'list-edit');
+await open(listFile);
+const labels=p.locator('#items small');
+const redraw=async(rows,expected)=>{
+  await p.evaluate(rows=>render(rows),rows);
+  await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+  assert.deepStrictEqual(await labels.evaluateAll(nodes=>nodes.map(n=>!!n.getClientRects().length)),expected);
+};
+await edit('#items small');
+await click('#remove');
+await labels.nth(1).click();
+await click('#remove');
+await done();
+const shifted=[['丙','旧版'],['丁','新版'],['乙','新版'],['甲','旧版']];
+await redraw(shifted,[true,true,false,false]);
+await redraw([['丙','旧版'],['丁','新版']],[true,true]);
+await redraw([['戊','新增'],['甲','旧版'],['甲','旧版']],[true,true,true]);
+await redraw(shifted,[true,true,false,false]);
+await click('#start');
+const listSave=await dl(()=>click('#save'),'list-saved');
+const listDemo=await dl(()=>click('#demo'),'list-demo');
+for(const file of [listDemo,listSave]){
+  await open(file);
+  await redraw(shifted,[true,true,false,false]);
+}
+await click('#start');
+await click('#trash summary');
+await ui('#deleted button').first().click();
+assert(await labels.nth(3).isVisible());
+assert(await labels.nth(2).isHidden());
+await click('#undo');
+assert(await labels.nth(3).isHidden());
+console.log('shifted labels, same text in other items, ambiguous matches, persistence and restore OK');
+
 await open('原型微调台.html');
 const dialogs=await dl(()=>p.locator('input').setInputFiles('微调台源码/fixtures/dialogs.html'),'dialogs');
 await open(dialogs);
